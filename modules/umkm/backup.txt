@@ -1,0 +1,113 @@
+<?php
+$page_title = "Data Kategori UMKM";
+$base_url = "/peta-umkm-semarang";
+require_once '../../config/database.php';
+include '../../includes/header.php';
+
+// Handle Delete
+if (isset($_GET['action']) && $_GET['action'] == 'delete' && isset($_GET['id'])) {
+    $id = mysqli_real_escape_string($conn, $_GET['id']);
+    
+    // Cek apakah kategori masih digunakan
+    $check = mysqli_query($conn, "SELECT COUNT(*) as total FROM umkm WHERE id_kategori = '$id'");
+    $check_result = mysqli_fetch_assoc($check);
+    
+    if ($check_result['total'] > 0) {
+        $error_message = "Kategori tidak dapat dihapus karena masih digunakan oleh " . $check_result['total'] . " UMKM!";
+    } else {
+        $delete = mysqli_query($conn, "DELETE FROM kategori WHERE id_kategori = '$id'");
+        if ($delete) {
+            $success_message = "Kategori berhasil dihapus!";
+        } else {
+            $error_message = "Gagal menghapus kategori!";
+        }
+    }
+}
+
+// Ambil semua data kategori
+$query = "SELECT * FROM kategori ORDER BY nama_kategori ASC";
+$result = mysqli_query($conn, $query);
+?>
+
+<!-- Alert Messages -->
+<?php if (isset($success_message)): ?>
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="fas fa-check-circle me-2"></i><?php echo $success_message; ?>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+<?php endif; ?>
+
+<?php if (isset($error_message)): ?>
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fas fa-exclamation-circle me-2"></i><?php echo $error_message; ?>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+<?php endif; ?>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-tags me-2"></i>Daftar Kategori UMKM</span>
+                <a href="tambah.php" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Tambah Kategori
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tableKategori">
+                        <thead>
+                            <tr>
+                                <th width="5%">No</th>
+                                <th width="25%">Nama Kategori</th>
+                                <th width="45%">Deskripsi</th>
+                                <th width="10%">Jumlah UMKM</th>
+                                <th width="15%">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            if (mysqli_num_rows($result) > 0) {
+                                $no = 1;
+                                while ($row = mysqli_fetch_assoc($result)) {
+                                    // Hitung jumlah UMKM per kategori
+                                    $count_query = mysqli_query($conn, "SELECT COUNT(*) as total FROM umkm WHERE id_kategori = '" . $row['id_kategori'] . "'");
+                                    $count = mysqli_fetch_assoc($count_query)['total'];
+                                    ?>
+                                    <tr>
+                                        <td><?php echo $no++; ?></td>
+                                        <td>
+                                            <strong><?php echo htmlspecialchars($row['nama_kategori']); ?></strong>
+                                        </td>
+                                        <td><?php echo htmlspecialchars($row['deskripsi'] ?? '-'); ?></td>
+                                        <td>
+                                            <span class="badge bg-info"><?php echo $count; ?> UMKM</span>
+                                        </td>
+                                        <td>
+                                            <a href="edit.php?id=<?php echo $row['id_kategori']; ?>" 
+                                               class="btn btn-sm btn-warning" 
+                                               title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button onclick="confirmDelete('index.php?action=delete&id=<?php echo $row['id_kategori']; ?>')" 
+                                                    class="btn btn-sm btn-danger" 
+                                                    title="Hapus">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <?php
+                                }
+                            } else {
+                                echo "<tr><td colspan='5' class='text-center'>Belum ada data kategori</td></tr>";
+                            }
+                            ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php include '../../includes/footer.php'; ?>
